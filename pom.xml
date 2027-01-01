@@ -4,7 +4,7 @@
     <modelVersion>4.0.0</modelVersion>
     <groupId>io.reconquest.bitbucket</groupId>
     <artifactId>labels</artifactId>
-    <version>8.0.0</version>
+    <version>8.1.0</version>
     <organization>
         <name>reconquest</name>
     </organization>
@@ -44,7 +44,14 @@
             <artifactId>bitbucket-rest-v2-api</artifactId>
             <scope>provided</scope>
         </dependency>
-        <!-- InitializingBean / DisposableBean on the service launcher. -->
+        <!-- The bundle's context, which the labels export registers itself with. -->
+        <dependency>
+            <groupId>org.osgi</groupId>
+            <artifactId>org.osgi.core</artifactId>
+            <version>6.0.0</version>
+            <scope>provided</scope>
+        </dependency>
+        <!-- InitializingBean / DisposableBean on the service launcher and the labels export. -->
         <dependency>
             <groupId>org.springframework</groupId>
             <artifactId>spring-beans</artifactId>

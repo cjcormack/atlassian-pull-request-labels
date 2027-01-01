@@ -1,9 +1,16 @@
 package io.reconquest.bitbucket.labels;
 
+import java.lang.reflect.Proxy;
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.Set;
 
 import com.atlassian.activeobjects.external.ActiveObjects;
 import com.atlassian.activeobjects.spi.DatabaseType;
+import com.atlassian.bitbucket.project.Project;
+import com.atlassian.bitbucket.pull.PullRequest;
+import com.atlassian.bitbucket.pull.PullRequestRef;
+import com.atlassian.bitbucket.repository.Repository;
 
 import org.junit.Assert;
 import org.junit.Before;
@@ -17,6 +24,7 @@ import io.reconquest.bitbucket.labels.ao.Migration;
 import io.reconquest.bitbucket.labels.dao.LabelDao;
 import io.reconquest.bitbucket.labels.dao.LabelLegacyDao;
 import io.reconquest.bitbucket.labels.dao.MigrationDao;
+import io.reconquest.bitbucket.labels.service.LabelsExport;
 import io.reconquest.bitbucket.labels.service.MigrationLabelsV5;
 import net.java.ao.EntityManager;
 import net.java.ao.test.converters.NameConverters;
@@ -107,6 +115,37 @@ public final class LabelsTest extends Assert {
 
     assertNotNull(thrown);
     assertTrue(thrown instanceof Exception);
+  }
+
+  @Test
+  public void exportsTheNamesOfAPullRequestsLabels() throws Exception {
+    labelDao.create(1, 2, 3, "safe-change", "#dddddd");
+    labelDao.create(1, 2, 3, "hotfix", "#dddddd");
+    labelDao.create(1, 2, 4, "another pull request", "#dddddd");
+    labelDao.create(1, 5, 3, "another repository", "#dddddd");
+
+    LabelsExport export = new LabelsExport(ao);
+    assertEquals(Set.of("safe-change", "hotfix"), export.apply(pullRequest(1, 2, 3)));
+    assertEquals(Set.of(), export.apply(pullRequest(1, 2, 6)));
+  }
+
+  /** A pull request into a repository, which fails if it is asked for anything else. */
+  private static PullRequest pullRequest(int projectId, int repositoryId, long id) {
+    Project project = fake(Project.class, Map.of("getId", projectId));
+    Repository repository =
+        fake(Repository.class, Map.of("getId", repositoryId, "getProject", project));
+    PullRequestRef target = fake(PullRequestRef.class, Map.of("getRepository", repository));
+    return fake(PullRequest.class, Map.of("getId", id, "getToRef", target));
+  }
+
+  private static <T> T fake(Class<T> type, Map<String, Object> answers) {
+    return type.cast(Proxy.newProxyInstance(
+        type.getClassLoader(), new Class<?>[] {type}, (proxy, method, args) -> {
+          if (answers.containsKey(method.getName())) {
+            return answers.get(method.getName());
+          }
+          throw new UnsupportedOperationException(method.toString());
+        }));
   }
 
   public static final class LabelsTestDatabaseUpdater implements DatabaseUpdater // (2)

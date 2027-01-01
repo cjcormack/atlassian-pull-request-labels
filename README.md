@@ -74,6 +74,13 @@ To create a new key and certificate from scratch, run `make sign-init`. It will
 not overwrite an existing key, because a new one invalidates every signature
 made with the old one and every instance trusting the old certificate.
 
+## Labels for Other Plugins
+
+`LabelsExport` is an OSGi service that gives another plugin a pull request's label
+names: a `java.util.function.Function<PullRequest, Set<String>>` registered with the
+property `photoshelter.service=pull-request-labels`. The Wayfinder plugin looks it up
+by that property, so changing the property or the type breaks it without a build error.
+
 ## Running Locally
 
 After setup, Bitbucket instance will be available at https://bitbucket.local/.
